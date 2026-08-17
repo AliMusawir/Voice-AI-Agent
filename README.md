@@ -92,24 +92,32 @@ Run tests:
 pytest tests/ -v
 ```
 
-### 2. Deploy the backend (Railway, free tier)
+### 2. Deploy the backend (Render, free tier — no credit card required)
 
 1. Push this repo to GitHub (already done if you're reading this on GitHub).
-2. On [railway.app](https://railway.app): New Project → Deploy from GitHub repo
-   → select this repo. Railway detects the `Dockerfile` and `railway.json`
-   automatically.
-3. No environment variables are *required* for the default SQLite setup. If
-   you want Postgres instead, add a Postgres plugin in Railway and set
-   `DATABASE_URL` to the connection string it gives you.
-4. Note the generated URL (e.g. `https://your-app.up.railway.app`) — this is
-   your `API_BASE_URL`.
+2. On [render.com](https://render.com): New → Web Service → connect this
+   GitHub repo. Render detects `render.yaml` and the `Dockerfile`
+   automatically (Blueprint deploy).
+3. No environment variables are required for the default SQLite setup.
+4. Wait for the build to finish, then note the generated URL (e.g.
+   `https://carecloud-voice-agent-api.onrender.com`) — this is your
+   `API_BASE_URL`.
+5. **Keep-alive (important):** Render's free tier sleeps after 15 minutes of
+   inactivity, with a 30-60 second cold start on the next request. Since Vapi
+   calls this API *mid-conversation*, a cold start would cause an awkward
+   silence on a live call. Set up a free [UptimeRobot](https://uptimerobot.com)
+   monitor pinging `API_BASE_URL/health` every 5-10 minutes to keep the
+   instance warm before a review call.
 
-   > **Trade-off note:** SQLite on Railway's ephemeral filesystem survives
-   > *restarts* of the same container but not a full redeploy/rebuild. For a
-   > 3-hour assessment this is an accepted trade-off (matches the spec's own
-   > "SQLite over Postgres" example of a reasonable shortcut). For a real
-   > production system, attach a Railway volume or use their Postgres plugin —
-   > both are a one-line `DATABASE_URL` change since the app uses SQLAlchemy.
+   > **Trade-off note:** SQLite on Render's free tier disk is ephemeral across
+   > redeploys (survives restarts, not rebuilds) — an accepted shortcut for
+   > this assessment, same as noted in the spec's own examples. For durable
+   > storage, attach a Render persistent disk (paid) or move to Render's free
+   > Postgres tier and change `DATABASE_URL`.
+
+   Alternative host: Railway also works with the included `railway.json`, but
+   card requirements for its trial have been inconsistent — Render is the
+   more reliably free path.
 
 ### 3. Voice agent (Vapi)
 
@@ -117,8 +125,9 @@ pytest tests/ -v
 2. Create a new Assistant.
 3. **System prompt:** paste the contents of `vapi/system_prompt.md` (the code
    block under "System Prompt") into the assistant's system message field.
-4. **Model:** pick GPT-4o (or Claude) in the Vapi dashboard — placeholder in
-   `.env.example` / `vapi/tools.json`.
+4. **Model:** GPT-4o, using your own OpenAI API key entered directly in
+   Vapi's assistant Model settings (Vapi stores/uses the key itself — it does
+   not need to live in this repo's `.env`).
 5. **Voice:** pick any Vapi-supported TTS voice.
 6. **Tools:** open `vapi/tools.json`, replace every `API_BASE_URL` with your
    deployed Railway URL from step 2, then add each tool (`check_existing_patient`,
