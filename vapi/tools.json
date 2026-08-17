@@ -21,8 +21,7 @@
         }
       },
       "server": {
-        "url": "API_BASE_URL/patients?phone_number={{phone_number}}",
-        "method": "GET",
+        "url": "API_BASE_URL/patients",
         "headers": { "ngrok-skip-browser-warning": "true" }
       }
     },
@@ -59,7 +58,6 @@
       },
       "server": {
         "url": "API_BASE_URL/patients",
-        "method": "POST",
         "headers": { "ngrok-skip-browser-warning": "true" }
       }
     },
@@ -94,7 +92,6 @@
       },
       "server": {
         "url": "API_BASE_URL/patients/{{patient_id}}",
-        "method": "PUT",
         "headers": { "ngrok-skip-browser-warning": "true" }
       }
     }
