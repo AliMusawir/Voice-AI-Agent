@@ -61,6 +61,14 @@ def main():
             headers={
                 "Authorization": f"Bearer {vapi_key}",
                 "Content-Type": "application/json",
+                # Cloudflare (in front of api.vapi.ai) blocks requests with
+                # Python's default urllib User-Agent as bot traffic (error
+                # code 1010). A normal browser-like UA avoids that block.
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/124.0.0.0 Safari/537.36"
+                ),
             },
         )
         try:
@@ -71,8 +79,13 @@ def main():
                 created_ids[name] = tool_id
                 print(f"Created tool '{name}' -> id={tool_id}")
         except urllib.error.HTTPError as e:
+            error_body = e.read().decode()
             print(f"FAILED to create tool '{tool['function']['name']}': "
-                  f"{e.code} {e.read().decode()}")
+                  f"{e.code} {error_body}")
+            if e.code == 403 and "1010" in error_body:
+                print("  -> This is a Cloudflare bot-block (error 1010), not a Vapi auth error.")
+                print("  -> If you still see this, try running from a different network/VPN,")
+                print("     or create the tools via the Vapi dashboard's JSON import instead.")
 
     print("\nDone. Attach these tool IDs to your Assistant in the Vapi")
     print("dashboard (Assistant -> Tools -> Add Existing Tool):")
