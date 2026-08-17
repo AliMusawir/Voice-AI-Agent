@@ -134,11 +134,29 @@ have been throwing lately.
    Vapi's assistant Model settings (Vapi stores/uses the key itself — it does
    not need to live in this repo's `.env`).
 5. **Voice:** pick any Vapi-supported TTS voice.
-6. **Tools:** open `vapi/tools.json`, replace every `API_BASE_URL` with your
-   deployed Railway URL from step 2, then add each tool (`check_existing_patient`,
-   `create_patient`, `update_patient`) in the Vapi assistant's Tools section.
-7. **Phone number:** in Vapi, buy a number (small monthly cost, instant
-   provisioning) and attach it to this assistant.
+6. **Tools (use the API script, not the dashboard form):**
+   ```bash
+   export VAPI_API_KEY=your_key_from_the_vapi_dashboard
+   python vapi/setup_vapi_tools.py https://your-ngrok-url.ngrok-free.dev
+   ```
+   This creates all three tools (`check_existing_patient`, `create_patient`,
+   `update_patient`) directly via Vapi's API and prints their IDs.
+
+   > **Why the script instead of pasting into the dashboard form:** the
+   > dashboard's tool-creation form has been seen rejecting valid HTTPS URLs
+   > with a "must be a valid URL" error (likely a UI bug concatenating a
+   > protocol prefix onto a pasted value). More importantly, ngrok's free
+   > tier shows an interstitial warning page to *all* traffic — including
+   > Vapi's server-to-server tool calls — unless the request includes an
+   > `ngrok-skip-browser-warning` header. The simple dashboard form doesn't
+   > expose a custom-headers field; the API does, and `vapi/tools.json`
+   > already includes that header on every tool. If you deploy to a real
+   > host later instead of ngrok, that header is harmless to leave in.
+
+   After running the script, go to your Assistant in the Vapi dashboard →
+   Tools → Add Existing Tool, and attach the three tool IDs it printed.
+7. **Phone number:** in Vapi, claim one of your free US numbers and attach it
+   to this assistant.
 8. *(Optional, bonus)* Set the assistant's **Server URL** to
    `API_BASE_URL/vapi/webhook` to receive end-of-call transcripts.
 

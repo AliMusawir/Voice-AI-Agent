@@ -1,6 +1,7 @@
 {
-  "_comment": "Vapi tool definitions. Paste these into the Vapi assistant's Tools config. Replace API_BASE_URL with your deployed Railway/Render URL after deployment.",
-  "_placeholder_note": "API_BASE_URL below is a PLACEHOLDER. Replace with your live URL, e.g. https://voice-ai-agent-production.up.railway.app",
+  "_comment": "Vapi tool definitions. Recommended: create these via the Vapi API using vapi/setup_vapi_tools.py rather than the dashboard form — see that script's docstring for why. Replace API_BASE_URL with your ngrok HTTPS URL.",
+  "_placeholder_note": "API_BASE_URL below is a PLACEHOLDER. Replace with your ngrok URL, e.g. https://repurpose-headband-rubber.ngrok-free.dev",
+  "_ngrok_note": "The 'headers' block on each tool's server config sends ngrok-skip-browser-warning so ngrok's free-tier interstitial page doesn't intercept Vapi's server-to-server calls and return HTML instead of JSON.",
 
   "tools": [
     {
@@ -21,7 +22,8 @@
       },
       "server": {
         "url": "API_BASE_URL/patients?phone_number={{phone_number}}",
-        "method": "GET"
+        "method": "GET",
+        "headers": { "ngrok-skip-browser-warning": "true" }
       }
     },
     {
@@ -57,7 +59,8 @@
       },
       "server": {
         "url": "API_BASE_URL/patients",
-        "method": "POST"
+        "method": "POST",
+        "headers": { "ngrok-skip-browser-warning": "true" }
       }
     },
     {
@@ -91,15 +94,17 @@
       },
       "server": {
         "url": "API_BASE_URL/patients/{{patient_id}}",
-        "method": "PUT"
+        "method": "PUT",
+        "headers": { "ngrok-skip-browser-warning": "true" }
       }
     }
   ],
 
   "assistant_config_notes": {
-    "model": "PLACEHOLDER - e.g. openai/gpt-4o or anthropic/claude-sonnet-4-6",
+    "model": "PLACEHOLDER - e.g. openai/gpt-4o (use your own OpenAI key in Vapi's Model settings)",
     "voice": "PLACEHOLDER - e.g. 11labs/rachel or any Vapi-supported voice",
     "firstMessage": "Thanks for calling CareCloud! This is Alex, I'll help get you registered. Can I start with your full name and date of birth?",
     "serverUrl": "API_BASE_URL/vapi/webhook (optional end-of-call summary webhook, see app/routers/vapi_webhook.py)"
   }
 }
+
