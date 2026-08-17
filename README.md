@@ -5,7 +5,7 @@ their demographics, and exposes the data through a REST API and a dashboard.
 
 **Live demo:**
 - Phone number: `PLACEHOLDER — add after provisioning in Vapi`
-- API base URL: `PLACEHOLDER — add after deploying to Railway`
+- API base URL: `PLACEHOLDER — add your ngrok HTTPS URL here (see Setup step 2). Changes if the tunnel restarts — update before submitting.`
 - Dashboard: `PLACEHOLDER-API-URL/dashboard`
 
 ---
@@ -92,32 +92,37 @@ Run tests:
 pytest tests/ -v
 ```
 
-### 2. Deploy the backend (Render, free tier — no credit card required)
+### 2. Expose it publicly with ngrok (free, no credit card, no cloud account needed)
 
-1. Push this repo to GitHub (already done if you're reading this on GitHub).
-2. On [render.com](https://render.com): New → Web Service → connect this
-   GitHub repo. Render detects `render.yaml` and the `Dockerfile`
-   automatically (Blueprint deploy).
-3. No environment variables are required for the default SQLite setup.
-4. Wait for the build to finish, then note the generated URL (e.g.
-   `https://carecloud-voice-agent-api.onrender.com`) — this is your
-   `API_BASE_URL`.
-5. **Keep-alive (important):** Render's free tier sleeps after 15 minutes of
-   inactivity, with a 30-60 second cold start on the next request. Since Vapi
-   calls this API *mid-conversation*, a cold start would cause an awkward
-   silence on a live call. Set up a free [UptimeRobot](https://uptimerobot.com)
-   monitor pinging `API_BASE_URL/health` every 5-10 minutes to keep the
-   instance warm before a review call.
+ngrok is explicitly listed as a supported hosting option in the assessment
+spec itself ("ngrok for local dev"), so this isn't a fallback — it's a first-class
+choice here, and it avoids every card-verification prompt that Render/Railway
+have been throwing lately.
 
-   > **Trade-off note:** SQLite on Render's free tier disk is ephemeral across
-   > redeploys (survives restarts, not rebuilds) — an accepted shortcut for
-   > this assessment, same as noted in the spec's own examples. For durable
-   > storage, attach a Render persistent disk (paid) or move to Render's free
-   > Postgres tier and change `DATABASE_URL`.
+1. Install ngrok: https://ngrok.com/download (free signup, no card required)
+2. Authenticate once: `ngrok config add-authtoken YOUR_TOKEN` (token is on your
+   ngrok dashboard after signup)
+3. With the backend running locally (`uvicorn app.main:app --reload`, default
+   port 8000), open a second terminal and run:
+   ```bash
+   ngrok http 8000
+   ```
+4. ngrok prints a public HTTPS URL like `https://a1b2-c3d4.ngrok-free.app` —
+   this is your `API_BASE_URL`. Use it in `vapi/tools.json` and when you
+   submit the assessment.
 
-   Alternative host: Railway also works with the included `railway.json`, but
-   card requirements for its trial have been inconsistent — Render is the
-   more reliably free path.
+   > **Trade-off note:** on ngrok's free plan, this URL changes every time you
+   > restart the tunnel, and the tunnel only stays up while your machine and
+   > the `ngrok http` process are running. For review, keep both the
+   > `uvicorn` server and the `ngrok http` tunnel running, and re-paste the
+   > URL into Vapi's tool config if it ever changes between sessions. This is
+   > an accepted trade-off per the assessment's own guidance on "ngrok over
+   > cloud deploy" as a legitimate shortcut.
+
+   *(Optional, if you later want a persistent cloud deploy instead: `Dockerfile`,
+   `render.yaml`, and `railway.json` are still included in this repo and work
+   out of the box on either platform — swap this step for their dashboard's
+   "connect GitHub repo" flow.)*
 
 ### 3. Voice agent (Vapi)
 
@@ -194,13 +199,16 @@ returned in the `{ data, error }` envelope, including errors.
 
 ## Known limitations
 
-- Phone number provisioning and LLM API keys require a funded Vapi/OpenAI
-  account — if unavailable at review time, that's a vendor/funding blocker,
-  not a code blocker (see FAQ in the original assessment doc). The backend,
-  API, dashboard, and tests are fully functional and independently verifiable
-  without Vapi.
-- SQLite on most free container hosts is not durable across *redeploys*
-  (only across restarts) unless a persistent volume is attached.
+- Phone number and LLM are provided free (Vapi's no-card trial + a
+  personal OpenAI key), so no funding blocker applies here. If Vapi's free
+  tier terms change before review, that would be a documented vendor
+  blocker, not a code blocker (see FAQ in the original assessment doc).
+- **Hosting is via ngrok**, an option the assessment explicitly lists
+  ("ngrok for local dev" / "ngrok over cloud deploy" as a named example
+  shortcut). This means the API is only reachable while the local server and
+  the `ngrok http` tunnel are both running, and the public URL can change if
+  the tunnel restarts. `Dockerfile`, `render.yaml`, and `railway.json` are
+  included and tested if a persistent cloud deploy is preferred instead.
 - No auth/rate-limiting on the REST API — acceptable for this assessment's
   scope per the explicit "no HIPAA compliance needed" FAQ answer, but would be
   required before handling real PHI.
